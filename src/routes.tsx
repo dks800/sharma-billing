@@ -11,10 +11,16 @@ import { ROUTES } from "./constants";
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const CompanyList = lazy(() => import("./pages/CompanyList"));
 const CustomerListPage = lazy(() => import("./pages/CustomerList"));
+const ProductMasterPage = lazy(() => import("./pages/ProductMaster"));
 const SalesList = lazy(() => import("./pages/SalesList"));
 const PurchaseList = lazy(() => import("./pages/PurchaseList"));
 const QuotationList = lazy(() => import("./pages/QuotationList"));
 const LetterpadList = lazy(() => import("./pages/LetterPadList"));
+const PIList = lazy(() => import("./pages/PIList"));
+const EditPIForm = lazy(() => import("./components/proformas/EditPIForm"));
+const AddPIForm = lazy(() => import("./components/proformas/AddPIForm"));
+const ChallanList = lazy(() => import("./pages/ChallanList"));
+const ChallanForm = lazy(() => import("./components/challans/ChallanForm"));
 const CompanySelectorPage = lazy(
   () => import("./components/companies/CompanySelector"),
 );
@@ -74,12 +80,27 @@ export default function AppRoutes() {
             <Route index element={<Dashboard />} />
             <Route path={ROUTES?.COMPANIES} element={<CompanyList />} />
             <Route path={ROUTES?.CUSTOMERS} element={<CustomerListPage />} />
+            <Route path={ROUTES.PRODUCTS} element={<ProductMasterPage />} />
             <Route path={ROUTES?.SALES} element={<SalesList />} />
             <Route path={ROUTES?.PURCHASE} element={<PurchaseList />} />
             <Route path={ROUTES?.QUOTATIONS} element={<QuotationList />} />
             <Route path={ROUTES?.ADDQUOTE} element={<AddQuotationForm />} />
             <Route path={ROUTES?.EDITQUOTE} element={<EditQuotationForm />} />
             <Route path={ROUTES?.LETTERPADS} element={<LetterpadList />} />
+            <Route path={ROUTES.EDITPI} element={<EditPIForm />} />
+            <Route path={ROUTES.PI} element={<PIList />} />
+            <Route path={ROUTES.ADDPI} element={<AddPIForm />} />
+            <Route path={ROUTES.CHALLANS} element={<ChallanList />} />
+            <Route path={ROUTES.ADDCHALLAN} element={<ChallanForm />} />
+            <Route path={ROUTES.EDITCHALLAN} element={<ChallanForm />} />
+            <Route
+              path={ROUTES.SELECTCOMPANYPI}
+              element={<CompanySelectorPage redirectTo="pi" />}
+            />
+            <Route
+              path={ROUTES.SELECTCOMPANYCHALLANS}
+              element={<CompanySelectorPage redirectTo="challans" />}
+            />
             <Route
               path={ROUTES?.SELECTCOMPANYSALES}
               element={<CompanySelectorPage redirectTo="sales" />}

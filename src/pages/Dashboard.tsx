@@ -8,6 +8,7 @@ import {
   LuShoppingCart,
   LuReceiptText,
   LuFile,
+  LuTruck,
 } from "react-icons/lu";
 import { Card, CardContent } from "../components/ui/card";
 import { motion } from "framer-motion";
@@ -55,7 +56,14 @@ const modules = [
     icon: FaFileSignature,
     description: "Create professional PI documents",
     color: "yellow",
-    navigate: ROUTES?.SELECTCOMPANYLETTERPADS,
+    navigate: ROUTES?.SELECTCOMPANYPI,
+  },
+  {
+    title: "Delivery Challans",
+    icon: LuTruck,
+    description: "Create and manage delivery documents",
+    color: "teal",
+    navigate: ROUTES?.SELECTCOMPANYCHALLANS,
   },
   {
     title: "Letter Pad",

@@ -16,13 +16,14 @@ import {
 import {
   BsFillBriefcaseFill,
   BsFilePersonFill,
+  BsBoxSeam,
   BsFillArrowDownRightCircleFill,
   BsFillArrowUpRightCircleFill,
   BsFileBarGraphFill,
 } from "react-icons/bs";
 import { AiFillHome } from "react-icons/ai";
 import { BiEnvelopeOpen } from "react-icons/bi";
-import { TbInvoice } from "react-icons/tb";
+import { TbInvoice, TbTruckDelivery } from "react-icons/tb";
 
 export default function Layout() {
   const [loading, setLoading] = useState(false);
@@ -67,6 +68,12 @@ export default function Layout() {
       page: ROUTES?.CUSTOMERS,
     },
     {
+      name: "Product Master",
+      icon: BsBoxSeam,
+      path: ROUTES.PRODUCTS,
+      page: ROUTES.PRODUCTS,
+    },
+    {
       name: "Sales Bills",
       icon: BsFillArrowUpRightCircleFill,
       path: ROUTES?.SELECTCOMPANYSALES,
@@ -87,8 +94,8 @@ export default function Layout() {
     {
       name: "Proforma Invoice",
       icon: TbInvoice,
-      path: ROUTES?.SELECTCOMPANYLETTERPADS,
-      page: ROUTES?.LETTERPADS,
+      path: ROUTES?.SELECTCOMPANYPI,
+      page: ROUTES?.PI,
     },
     {
       name: "Letter Pad",
@@ -96,9 +103,30 @@ export default function Layout() {
       path: ROUTES?.SELECTCOMPANYLETTERPADS,
       page: ROUTES?.LETTERPADS,
     },
+    {
+      name: "Delivery Challans",
+      icon: TbTruckDelivery,
+      path: ROUTES?.SELECTCOMPANYCHALLANS,
+      page: ROUTES?.CHALLANS,
+    },
   ];
 
-  const isActive = (path: string) => location.pathname === path;
+  const isActive = (path: string) => {
+    if (location.pathname === path) return true;
+
+    const activeRoutes: Record<string, string[]> = {
+      [ROUTES.SALES]: [ROUTES.ADDSALES, ROUTES.EDITSALES],
+      [ROUTES.PURCHASE]: [ROUTES.ADDPURCHASE, ROUTES.EDITPURCHASE],
+      [ROUTES.QUOTATIONS]: [ROUTES.ADDQUOTE, ROUTES.EDITQUOTE],
+      [ROUTES.PI]: [ROUTES.ADDPI, ROUTES.EDITPI],
+      [ROUTES.CHALLANS]: [ROUTES.ADDCHALLAN, ROUTES.EDITCHALLAN],
+      [ROUTES.LETTERPADS]: [ROUTES.ADDLETTERPAD, ROUTES.EDITLETTERPAD],
+    };
+
+    return activeRoutes[path]?.some((route) =>
+      location.pathname === route || location.pathname.startsWith(`${route}/`),
+    ) ?? false;
+  };
 
   const getInitials = () => {
     const name = user?.displayName?.split(" ");

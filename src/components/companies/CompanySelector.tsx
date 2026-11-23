@@ -10,7 +10,7 @@ import { getCompanyLogo } from "../../utils/commonUtils";
 export default function CompanySelectorPage({
   redirectTo,
 }: {
-  redirectTo: "sales" | "purchase" | "quotations" | "letterpads";
+  redirectTo: "sales" | "purchase" | "quotations" | "letterpads" | "pi" | "challans";
 }) {
   const navigate = useNavigate();
   const { data: companies, loading, error } = useCompanies();

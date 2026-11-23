@@ -5,6 +5,8 @@ export interface Client {
   name: string;
   gstin?: string;
   city?: string;
+  phone?: string;
+  address?: string;
   taxType?: "2.5" | "9" | "18" | "NA";
 }
 

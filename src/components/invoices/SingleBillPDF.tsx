@@ -18,9 +18,11 @@ import { globalCurrencies } from "../../constants";
 
 interface Props {
   bill: SalesBill;
+  documentType?: "invoice" | "challan";
 }
 
-const SingleBillPDF: React.FC<Props> = ({ bill }) => {
+const SingleBillPDF: React.FC<Props> = ({ bill, documentType = "invoice" }) => {
+  const isDeliveryChallan = documentType === "challan";
   let srCounter = 1;
   const [selectedCompany, setSelectedCompany] = useState<Company>(
     {} as Company
@@ -140,9 +142,11 @@ const SingleBillPDF: React.FC<Props> = ({ bill }) => {
               />
             </View>
             <Text style={[styles.centerText, styles.brandLabel]}>
-              Tax Invoice ({bill?.financialYear})
+              {isDeliveryChallan ? "Delivery Challan" : `Tax Invoice (${bill?.financialYear})`}
             </Text>
-            <Text style={styles.leftText}>#{bill?.billNumber}</Text>
+            <Text style={styles.leftText}>
+              #{isDeliveryChallan ? (bill as any)?.challanNumber : bill?.billNumber}
+            </Text>
           </View>
 
           <View>
@@ -231,13 +235,12 @@ const SingleBillPDF: React.FC<Props> = ({ bill }) => {
             </View>
             <View style={styles.invDetailsGrid}>
               {[
-                { label: "Invoice No:", value: bill?.billNumber },
-                { label: "Invoice Date:", value: formatDate(bill?.billDate) },
+                { label: isDeliveryChallan ? "Challan No:" : "Invoice No:", value: isDeliveryChallan ? (bill as any)?.challanNumber : bill?.billNumber },
+                { label: isDeliveryChallan ? "Challan Date:" : "Invoice Date:", value: formatDate(isDeliveryChallan ? (bill as any)?.challanDate : bill?.billDate) },
                 { label: "PO Number:", value: bill?.poNumber },
                 { label: "PO Date:", value: formatDate(bill?.poDate) },
                 { label: "From:", value: bill?.locationFrom },
                 { label: "To:", value: bill?.locationTo },
-                { label: "Payment:", value: bill?.paymentStatus },
                 { label: "Dispatch By:", value: bill?.dispatchBy },
                 { label: "Eway Bill No:", value: bill?.ewayBillNo },
                 { label: "Date & Time:", value: bill?.ewayBillDateTime },
@@ -395,10 +398,8 @@ const SingleBillPDF: React.FC<Props> = ({ bill }) => {
             </View>
           </View>
 
-          <Text style={{ fontSize: 5, textAlign: "right", marginTop: 2 }}>
-            (E.&O.E.)
-          </Text>
-          <View>
+          {!isDeliveryChallan ? <Text style={{ fontSize: 5, textAlign: "right", marginTop: 2 }}>(E.&O.E.)</Text> : null}
+          {!isDeliveryChallan ? <View>
             <Text style={styles?.bankDetailsLabel}>Bank Details:</Text>
             <View style={styles.bankBox}>
               {getBankAccounts()?.map((b, i) => (
@@ -423,7 +424,7 @@ const SingleBillPDF: React.FC<Props> = ({ bill }) => {
                 </View>
               ))}
             </View>
-          </View>
+          </View> : null}
 
           {/* Terms + Stamp */}
           <View
@@ -435,14 +436,14 @@ const SingleBillPDF: React.FC<Props> = ({ bill }) => {
               marginTop: 5,
             }}
           >
-            <View style={{ fontSize: 7 }}>
+            {!isDeliveryChallan ? <View style={{ fontSize: 7 }}>
               <Text style={styles?.brandLabel}>Terms & Conditions:</Text>
               {termsAndConditions?.map((term, index) => (
                 <Text style={{ marginBottom: 2 }} key={index}>
                   {index + 1}. {term}
                 </Text>
               ))}
-            </View>
+            </View> : null}
             <View
               style={{
                 display: "flex",
@@ -477,8 +478,7 @@ const SingleBillPDF: React.FC<Props> = ({ bill }) => {
               marginTop: 5,
             }}
           >
-            This is a computer-generated invoice and does not require a physical
-            signature.
+            This is a computer-generated {isDeliveryChallan ? "delivery challan" : "invoice"} and does not require a physical signature.
           </Text>
           <View
             style={{

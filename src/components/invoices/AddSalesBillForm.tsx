@@ -1,8 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useSalesBill } from "../../hooks/useInvoices";
+import { useChallans, useSalesBill } from "../../hooks/useInvoices";
 import { useClients } from "../../hooks/useClients";
-import { getNextBillNumber, getFinancialYear } from "../../utils/billingHelper";
+import {
+  getFinancialYear,
+  getNextBillNumber,
+  getNextChallanNumber,
+} from "../../utils/billingHelper";
 import CustomerDropdown, { Client } from "../customer/CustomerDropdown";
 import { formatCurrency, numberToWords } from "../../utils/commonUtils";
 import Modal from "../common/Modal";
@@ -17,6 +21,10 @@ import { FiTrash2 } from "react-icons/fi";
 import { BsFillPlusCircleFill } from "react-icons/bs";
 import { calculateBillTotals } from "./salesBillUtils";
 import { toast } from "react-toastify";
+import { useFirestoreCollection } from "../../hooks/useFirestoreCollection";
+import ProductDescriptionInput, {
+  ProductMasterItem,
+} from "./ProductDescriptionInput";
 
 interface Item {
   description: string;
@@ -42,6 +50,10 @@ export default function AddSalesBillForm() {
   const { addItem: addSalesBill, data: existingBills } = useSalesBill(
     companyId || "",
   );
+  const { addItem: addChallan } = useChallans(companyId || "");
+  const { data: products = [] } = useFirestoreCollection(COLLECTIONS.PRODUCTS, {
+    orderByField: "name",
+  });
 
   const [billNumber, setBillNumber] = useState<number>(0);
   const [poNumber, setPoNumber] = useState<string>("");
@@ -128,17 +140,41 @@ export default function AddSalesBillForm() {
     setItems(updated);
   };
 
+  const selectProduct = (index: number, product: ProductMasterItem) => {
+    setItems((current) => {
+      const updated = [...current];
+      updated[index] = {
+        ...updated[index],
+        description: product.name,
+        rate: Number(product.price) || 0,
+      };
+      const specificationItems = (product.specifications || []).map(
+        (description) => ({
+          description,
+          hsnCode: "",
+          qty: 0,
+          unit: "",
+          rate: 0,
+        }),
+      );
+      updated.splice(index + 1, 0, ...specificationItems);
+      return updated;
+    });
+  };
+
   const saveFinalCall = async () => {
     setLoading(true);
     try {
-      await addSalesBill({
+      const financialYear = getFinancialYear(new Date(billDate));
+      const challanNumber = await getNextChallanNumber(companyId!);
+      const salesBillId = await addSalesBill({
         companyId,
         companyName,
         billNumber: String(billNumber),
         billDate,
         poNumber,
         poDate,
-        financialYear: getFinancialYear(new Date(billDate)),
+        financialYear,
         customerGSTIN: selectedCustomer?.gstin,
         customerName: selectedCustomer?.name,
         items,
@@ -158,6 +194,38 @@ export default function AddSalesBillForm() {
         ewayBillDateTime,
         createdAt: new Date(),
       });
+      await addChallan({
+        companyId,
+        companyName,
+        challanNumber,
+        challanDate: billDate,
+        financialYear,
+        customerGSTIN: selectedCustomer?.gstin,
+        customerName: selectedCustomer?.name,
+        items: items.map((item) => ({ ...item })),
+        totalBeforeTax: totals.totalBeforeTax,
+        totalGST: totals.totalGST,
+        roundUp: totals.roundUp,
+        totalAmount: totals.totalAmount,
+        currency,
+        taxType,
+        poNumber,
+        poDate,
+        dispatchBy,
+        locationFrom,
+        locationTo,
+        ewayBillNo,
+        ewayBillDateTime,
+        internalComments,
+        externalComments,
+        sourceSalesBillId: salesBillId,
+        sourceSalesBillNumber: String(billNumber),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      toast.success(
+        `Sales bill saved and delivery challan #${challanNumber} created.`,
+      );
       navigate(ROUTES?.SALES, { state: { companyId, companyName } });
     } catch (error) {
       toast.error(
@@ -295,6 +363,45 @@ export default function AddSalesBillForm() {
           onClick={() => navigate(ROUTES?.SELECTCOMPANYSALES)}
         >
           Change Company
+        </button>
+      </div>
+
+      {/* Customer */}
+      <div className="mb-4 flex flex-col sm:flex-row gap-2 items-center">
+        <div className="flex-1 w-full">
+          <div className="flex items-center gap-2">
+            <label className="block font-medium mb-1">Customer</label>
+            {selectedCustomer && (
+              <div className="text-sm text-gray-600 mb-1">
+                <span className="font-semibold">
+                  - {selectedCustomer.name} -{" "}
+                </span>
+                {selectedCustomer.gstin && (
+                  <span className="ml-2 text-gray-500">
+                    {selectedCustomer.gstin}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <CustomerDropdown
+            customers={customers}
+            value={selectedCustomer}
+            onChange={(c) => {
+              setSelectedCustomer(c);
+              setLocationTo(c.city || "");
+              setTaxType(c.taxType || "NA");
+            }}
+          />
+        </div>
+        <button
+          className="bg-green-500 text-white px-3 py-2 rounded sm:mt-4"
+          onClick={() => navigate(ROUTES?.CUSTOMERS)}
+        >
+          <div className="flex flex-row items-center gap-1">
+            <BsFillPlusCircleFill /> Customer
+          </div>
         </button>
       </div>
 
@@ -462,48 +569,9 @@ export default function AddSalesBillForm() {
         </div>
       </div>
 
-      {/* Customer */}
-      <div className="mb-4 flex flex-col sm:flex-row gap-2 items-center">
-        <div className="flex-1 w-full">
-          <div className="flex items-center gap-2">
-            <label className="block font-medium mb-1">Customer</label>
-            {selectedCustomer && (
-              <div className="text-sm text-gray-600 mb-1">
-                <span className="font-semibold">
-                  - {selectedCustomer.name} -{" "}
-                </span>
-                {selectedCustomer.gstin && (
-                  <span className="ml-2 text-gray-500">
-                    {selectedCustomer.gstin}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <CustomerDropdown
-            customers={customers}
-            value={selectedCustomer}
-            onChange={(c) => {
-              setSelectedCustomer(c);
-              setLocationTo(c.city || "");
-              setTaxType(c.taxType || "NA");
-            }}
-          />
-        </div>
-        <button
-          className="bg-green-500 text-white px-3 py-2 rounded sm:mt-4"
-          onClick={() => navigate(ROUTES?.CUSTOMERS)}
-        >
-          <div className="flex flex-row items-center gap-1">
-            <BsFillPlusCircleFill /> Customer
-          </div>
-        </button>
-      </div>
-
       <div className="mb-4">
         {/* Table on desktop */}
-        <div className="hidden sm:block overflow-x-auto">
+        <div className="hidden sm:block">
           <table className="min-w-full border">
             <thead className="bg-gray-100">
               <tr>
@@ -522,13 +590,12 @@ export default function AddSalesBillForm() {
                 <tr key={idx} className="border-t">
                   <td className="px-2 py-1 border text-center">{idx + 1}</td>
                   <td className="px-2 py-1 border">
-                    <input
-                      type="text"
+                    <ProductDescriptionInput
                       value={item.description}
+                      products={products as ProductMasterItem[]}
                       placeholder="Enter description"
-                      onChange={(e) =>
-                        handleItemChange(idx, "description", e.target.value)
-                      }
+                      onChange={(value) => handleItemChange(idx, "description", value)}
+                      onSelect={(product) => selectProduct(idx, product)}
                       className="w-full border rounded p-1"
                     />
                   </td>
@@ -605,13 +672,12 @@ export default function AddSalesBillForm() {
                   </span>
                 )}
               </p>
-              <input
-                type="text"
-                placeholder="Description"
+              <ProductDescriptionInput
                 value={item.description}
-                onChange={(e) =>
-                  handleItemChange(idx, "description", e.target.value)
-                }
+                products={products as ProductMasterItem[]}
+                placeholder="Description"
+                onChange={(value) => handleItemChange(idx, "description", value)}
+                onSelect={(product) => selectProduct(idx, product)}
                 className="w-full border rounded p-2 mb-2"
               />
               <input

@@ -1,3 +1,4 @@
+
 export const COLLECTIONS = {
   COMPANIES: "companies",
   CLIENTS: "clients",
@@ -10,8 +11,11 @@ export const COLLECTIONS = {
   PURCHASEORDERS: "purchaseOrders",
   CHALLANS: "challans",
   LETTERPAD: "letterPad",
+  PRODUCTS: "products",
 };
+
 export const GST_OPTIONS = [0, 2.5, 5, 9, 18, 28];
+
 export const UNIT_OPTIONS = [
   "pcs",
   "kg",
@@ -29,11 +33,16 @@ export const ROUTES = {
   SELECTCOMPANYPURCHASE: "/select-company-purchase",
   SELECTCOMPANYQUOTE: "/select-company-quotation",
   SELECTCOMPANYLETTERPADS: "/select-company-letterpads",
+  SELECTCOMPANYPI: "/select-company-pi",
+  SELECTCOMPANYCHALLANS: "/select-company-challans",
   SALES: "/sales",
   PURCHASE: "/purchase",
   QUOTATIONS: "/quotations",
+  PI: "/pi",
+  CHALLANS: "/challans",
   CUSTOMERS: "/customers",
   COMPANIES: "/companies",
+  PRODUCTS: "/products",
   ADDSALES: "/add-sales",
   EDITSALES: "/edit-sales",
   ADDPURCHASE: "/add-purchase",
@@ -42,6 +51,10 @@ export const ROUTES = {
   EDITCUSTOMER: "/edit-customer",
   ADDQUOTE: "/add-quote",
   EDITQUOTE: "/edit-quote",
+  ADDPI: "/add-pi",
+  EDITPI: "/edit-pi",
+  ADDCHALLAN: "/add-challan",
+  EDITCHALLAN: "/edit-challan",
   LETTERPADS: "/letterpads",
   ADDLETTERPAD: "/add-letterpad",
   EDITLETTERPAD: "/edit-letterpad",

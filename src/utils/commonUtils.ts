@@ -222,3 +222,7 @@ export const createSalaryRow = () => ({
   monthlySalary: 0,
   effectiveFrom: "",
 });
+
+export const getCurrencyIcon = (label: string, currency: string): string => {
+  return `${label}${currency !== "INR" ? " (" +  currency + ")" : ""}`;
+};

@@ -87,3 +87,15 @@ export function useLetterpads(companyId: string, options = {}) {
 
   return useFirestoreCollection(path, options);
 }
+
+export function useChallans(companyId: string, options = {}) {
+  const path = useMemo(() => {
+    return companyId
+      ? `${COLLECTIONS.INVOICES}/${companyId}/${COLLECTIONS.CHALLANS}`
+      : null;
+  }, [companyId]);
+
+  if (!path) return defaultReturn;
+
+  return useFirestoreCollection(path, options);
+}

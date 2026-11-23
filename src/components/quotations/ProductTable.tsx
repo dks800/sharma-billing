@@ -1,5 +1,9 @@
 import { Text, View } from "@react-pdf/renderer";
-import { formatCurrency, numberToWords } from "../../utils/commonUtils";
+import {
+  formatCurrency,
+  getCurrencyIcon,
+  numberToWords,
+} from "../../utils/commonUtils";
 
 const ProductTable = ({
   bill,
@@ -20,7 +24,7 @@ const ProductTable = ({
 
     const aggregation = [
       {
-        label: "Sub Total",
+        label: getCurrencyIcon("Sub Total", bill?.currency),
         value: formatCurrency(bill?.totalBeforeTax),
         fontWeight: "bold",
       },
@@ -28,12 +32,14 @@ const ProductTable = ({
         label: getTaxType(),
         value: calculateGst ? formatCurrency(bill?.totalGST) : "EXTRA",
       },
-      bill?.roundUp ? {
-        label: "Round Up",
-        value: calculateGst ? formatCurrency(bill?.roundUp) : "0.00",
-      } : null,
+      bill?.roundUp
+        ? {
+            label: getCurrencyIcon("Round Up", bill?.currency),
+            value: calculateGst ? formatCurrency(bill?.roundUp) : "0.00",
+          }
+        : null,
       {
-        label: "Grand Total",
+        label: getCurrencyIcon("Grand Total", bill?.currency),
         value: calculateGst
           ? formatCurrency(bill?.totalAmount)
           : formatCurrency(bill?.totalBeforeTax),
@@ -93,6 +99,7 @@ const ProductTable = ({
           <Text style={[styles?.bold, styles?.brandColor]}>In Words:</Text>{" "}
           {numberToWords(
             Number(calculateGst ? bill?.totalAmount : bill?.totalBeforeTax),
+            bill?.currency,
           )}
         </Text>
       </View>
@@ -117,10 +124,14 @@ const ProductTable = ({
           Qty
         </Text>
         <Text style={[styles.tableCell, styles.colRate, styles?.brandColor]}>
-          Rate
+          {getCurrencyIcon("Rate", bill?.currency)}
         </Text>
         <Text style={[styles.tableCell, styles.colAmount, styles?.brandColor]}>
-          Amount
+          {bill?.currency !== "INR" ? (
+            <Text style={{ fontSize: 9 }}>Amount ({bill?.currency})</Text>
+          ) : (
+            "Amount"
+          )}
         </Text>
       </View>
       {bill?.items?.map((item: any, index: number) => {

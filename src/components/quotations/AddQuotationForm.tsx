@@ -17,6 +17,10 @@ import { BsFillPlusCircleFill } from "react-icons/bs";
 import { auth } from "../../firebase";
 import { toast } from "react-toastify";
 import Loader from "../Loader";
+import { useFirestoreCollection } from "../../hooks/useFirestoreCollection";
+import ProductDescriptionInput, {
+  ProductMasterItem,
+} from "../invoices/ProductDescriptionInput";
 
 interface Item {
   description: string;
@@ -41,6 +45,9 @@ export default function AddQuotationForm() {
   const companyName = location.state?.companyName || "Select a Parent Company";
   const [user, setUser] = useState<any>(null);
   const { data: allClients = [] } = useClients();
+  const { data: products = [] } = useFirestoreCollection(COLLECTIONS.PRODUCTS, {
+    orderByField: "name",
+  });
   if (!companyId) {
     return <Loader />;
   }
@@ -91,7 +98,7 @@ export default function AddQuotationForm() {
 
   const [customers, setCustomers] = useState<Client[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<Client>(
-    {} as Client
+    {} as Client,
   );
 
   useEffect(() => {
@@ -153,7 +160,7 @@ export default function AddQuotationForm() {
 
   const handleRemoveItem = (index: number) => {
     const updated: any = [...formData?.items]?.filter(
-      (_, idx) => idx !== index
+      (_, idx) => idx !== index,
     );
     setFormData((prev: any) => ({ ...prev, items: updated }));
   };
@@ -163,6 +170,31 @@ export default function AddQuotationForm() {
     updated[index][field] =
       field === "qty" || field === "rate" ? Number(value) : value;
     setFormData((prev: any) => ({ ...prev, items: updated }));
+  };
+
+  const selectProduct = (index: number, product: ProductMasterItem) => {
+    const specifications = product.specifications || [];
+    const availableRows = Math.max(0, MAX_ITEMS - formData.items.length);
+    if (specifications.length > availableRows) {
+      toast.warning("Some specifications were omitted because the item limit was reached.");
+    }
+    const specificationItems = specifications.slice(0, availableRows).map((description) => ({
+      description,
+      hsnCode: "",
+      qty: 0,
+      unit: "",
+      rate: 0,
+    }));
+    setFormData((prev: any) => {
+      const updated = [...prev.items];
+      updated[index] = {
+        ...updated[index],
+        description: product.name,
+        rate: Number(product.price) || 0,
+      };
+      updated.splice(index + 1, 0, ...specificationItems);
+      return { ...prev, items: updated };
+    });
   };
 
   const calculateTotals = () => {
@@ -237,7 +269,7 @@ export default function AddQuotationForm() {
     if (!addQuotation) errorMsg = "Hook not ready. Reload App!";
     const totals = calculateTotals();
     const duplicateBill = existingQuotations.find(
-      (b: any) => b.quoteNumber === formData?.quoteNumber
+      (b: any) => b.quoteNumber === formData?.quoteNumber,
     );
     if (duplicateBill) errorMsg = "Invoice number already exists!";
     errorMsg =
@@ -255,7 +287,7 @@ export default function AddQuotationForm() {
     const duplicateClientAmount = existingQuotations.find(
       (b: any) =>
         b.customerName === selectedCustomer?.name &&
-        b.totalAmount === totals.totalAmount
+        b.totalAmount === totals.totalAmount,
     );
     if (duplicateClientAmount) {
       setShowConfirm(true);
@@ -355,6 +387,44 @@ export default function AddQuotationForm() {
           onClick={() => navigate(ROUTES?.SELECTCOMPANYSALES)}
         >
           Change Company
+        </button>
+      </div>
+
+      {/* Customer */}
+      <div className="mb-4 flex flex-col sm:flex-row gap-2 items-center">
+        <div className="flex-1 w-full">
+          <div className="flex items-center gap-2">
+            <label className="block font-medium mb-1">Customer</label>
+            {selectedCustomer?.name && (
+              <div className="text-sm text-gray-600 mb-1">
+                <span className="font-semibold">
+                  - {selectedCustomer?.name} -{" "}
+                </span>
+                {selectedCustomer.gstin && (
+                  <span className="ml-2 text-gray-500">
+                    {selectedCustomer.gstin}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          <CustomerDropdown
+            customers={customers}
+            value={selectedCustomer}
+            onChange={(c) => {
+              setSelectedCustomer(c);
+              handleInputChange("taxType", c.taxType || "NA");
+            }}
+          />
+        </div>
+        <button
+          className="bg-green-500 text-white px-3 py-2 rounded sm:mt-4"
+          onClick={() => navigate(ROUTES?.CUSTOMERS)}
+        >
+          <div className="flex flex-row items-center gap-1">
+            <BsFillPlusCircleFill /> Customer
+          </div>
         </button>
       </div>
 
@@ -472,47 +542,9 @@ export default function AddQuotationForm() {
         </div>
       </div>
 
-      {/* Customer */}
-      <div className="mb-4 flex flex-col sm:flex-row gap-2 items-center">
-        <div className="flex-1 w-full">
-          <div className="flex items-center gap-2">
-            <label className="block font-medium mb-1">Customer</label>
-            {selectedCustomer?.name && (
-              <div className="text-sm text-gray-600 mb-1">
-                <span className="font-semibold">
-                  - {selectedCustomer?.name} -{" "}
-                </span>
-                {selectedCustomer.gstin && (
-                  <span className="ml-2 text-gray-500">
-                    {selectedCustomer.gstin}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <CustomerDropdown
-            customers={customers}
-            value={selectedCustomer}
-            onChange={(c) => {
-              setSelectedCustomer(c);
-              handleInputChange("taxType", c.taxType || "NA");
-            }}
-          />
-        </div>
-        <button
-          className="bg-green-500 text-white px-3 py-2 rounded sm:mt-4"
-          onClick={() => navigate(ROUTES?.CUSTOMERS)}
-        >
-          <div className="flex flex-row items-center gap-1">
-            <BsFillPlusCircleFill /> Customer
-          </div>
-        </button>
-      </div>
-
       <div className="mb-4">
         {/* Table on desktop */}
-        <div className="hidden sm:block overflow-x-auto">
+        <div className="hidden sm:block">
           <table className="min-w-full border">
             <thead className="bg-gray-100">
               <tr>
@@ -531,14 +563,13 @@ export default function AddQuotationForm() {
                 <tr key={idx} className="border-t">
                   <td className="px-2 py-1 border text-center">{idx + 1}</td>
                   <td className="px-2 py-1 border">
-                    <input
-                      type="text"
+                    <ProductDescriptionInput
                       value={item.description}
                       maxLength={56}
                       placeholder="Enter description"
-                      onChange={(e) =>
-                        handleItemChange(idx, "description", e.target.value)
-                      }
+                      products={products as ProductMasterItem[]}
+                      onChange={(value) => handleItemChange(idx, "description", value)}
+                      onSelect={(product) => selectProduct(idx, product)}
                       className="w-full border rounded p-1"
                     />
                   </td>
@@ -617,13 +648,12 @@ export default function AddQuotationForm() {
                   </span>
                 )}
               </p>
-              <input
-                type="text"
-                placeholder="Description"
+              <ProductDescriptionInput
                 value={item.description}
-                onChange={(e) =>
-                  handleItemChange(idx, "description", e.target.value)
-                }
+                products={products as ProductMasterItem[]}
+                placeholder="Description"
+                onChange={(value) => handleItemChange(idx, "description", value)}
+                onSelect={(product) => selectProduct(idx, product)}
                 className="w-full border rounded p-2 mb-2"
               />
               <input
@@ -779,12 +809,11 @@ export default function AddQuotationForm() {
         (In words):{" "}
         {numberToWords(
           Math.round(Number(totals.totalAmount.toFixed(2))),
-          formData?.currency
+          formData?.currency,
         )}
       </p>
 
       <div className=" fixed bottom-0 left-0 right-0 z-30 bg-white border-t px-4 py-3 flex justify-around sm:justify-end gap-3 md:static md:mt-6 md:border-0 md:bg-transparent">
-
         <button
           className="bg-gray-400 text-white px-4 py-2 rounded"
           onClick={() =>

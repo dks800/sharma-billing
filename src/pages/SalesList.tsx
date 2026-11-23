@@ -100,13 +100,19 @@ export default function SalesList() {
     const start = (currentPage - 1) * rowsPerPage;
 
     const sortedSales = [...sales].sort((a, b) => {
-      if (a.financialYear > b.financialYear) return -1;
-      if (a.financialYear < b.financialYear) return 1;
-      return 0;
+      const yearA = Number(a.financialYear.split("-")[0]);
+      const yearB = Number(b.financialYear.split("-")[0]);
+
+      if (yearA !== yearB) {
+        return yearB - yearA;
+      }
+      return Number(b.billNumber) - Number(a.billNumber);
     });
 
     return sortedSales.slice(start, start + rowsPerPage);
   }, [sales, currentPage, rowsPerPage]);
+
+  console.log("paginatedSales --->", paginatedSales);
 
   const totalPages = Math.ceil(sales.length / rowsPerPage);
 

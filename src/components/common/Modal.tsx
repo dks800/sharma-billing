@@ -7,7 +7,7 @@ type ModalProps = {
   type?: string;
   onClose: () => void;
   children?: React.ReactNode;
-  size?: "sm" | "md" | "lg" | "fullscreen";
+  size?: "sm" | "md" | "lg" | "xl" | "fullscreen";
   footer?: React.ReactNode;
 };
 
@@ -15,6 +15,7 @@ const sizeClasses = {
   sm: "max-w-md max-h-[80vh]",
   md: "max-w-xl max-h-[80vh]",
   lg: "max-w-3xl max-h-[90vh]",
+  xl: "max-w-5xl max-h-[95vh]",
   fullscreen: "w-full h-full max-h-full",
 };
 
