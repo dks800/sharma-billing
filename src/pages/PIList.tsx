@@ -20,6 +20,8 @@ import { useCompanyById } from "../hooks/useCompanyById";
 import { useClientById } from "../hooks/useClientById";
 import SinglePIPDF from "../components/proformas/SinglePIPDF";
 
+const PI_A4_TABLE_ROWS = 30;
+
 export default function PIList() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -49,7 +51,6 @@ export default function PIList() {
   });
 
   const [selectedPI, setSelectedPI] = useState<any | null>(null);
-  const [printGst, setPrintGst] = useState(true);
   const [printPI, setPrintPI] = useState<any>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
@@ -79,7 +80,13 @@ export default function PIList() {
 
   useEffect(() => {
     if (showDetailsModal && selectedPI) {
-      setPrintPI(structuredClone(selectedPI));
+      // Firestore records may contain SDK objects that structuredClone cannot
+      // clone (and it is unavailable in some supported browsers). The print
+      // preparation below only needs an independent items array.
+      setPrintPI({
+        ...selectedPI,
+        items: Array.isArray(selectedPI.items) ? [...selectedPI.items] : [],
+      });
     } else {
       setPrintPI(null);
     }
@@ -169,10 +176,7 @@ export default function PIList() {
     if (!printPI || !company || !client) return null;
 
     return {
-      billData: preparePIForPrint(
-        printPI,
-        printPI?.items?.length > 10 ? 23 : 10,
-      ),
+      billData: preparePIForPrint(printPI, PI_A4_TABLE_ROWS),
       selectedCompany: company,
       selectedClient: client,
     };
@@ -184,7 +188,7 @@ export default function PIList() {
     return (
       <PDFDownloadLink
         document={
-          <SinglePIPDF data={preparedPrintData} calculateGst={printGst} />
+          <SinglePIPDF data={preparedPrintData} calculateGst />
         }
         fileName={`PI-${printPI.piNumber}-${printPI.customerName}-${printPI.title || ""}.pdf`}
         className="flex gap-2 items-center px-4 py-2 rounded border border-green-500 text-green-600 hover:bg-green-50"
@@ -196,7 +200,7 @@ export default function PIList() {
         {({ loading: pdfLoading }) => (
           <>
             <FiPrinter className="text-sm" />
-            {pdfLoading ? "Loading..." : "Print"}
+            {pdfLoading ? "Loading..." : "Print PI"}
           </>
         )}
       </PDFDownloadLink>
@@ -281,7 +285,6 @@ export default function PIList() {
                     className="border-t hover:bg-gray-50 cursor-pointer"
                     onClick={() => {
                       setShowDetailsModal(true);
-                      setPrintGst(true);
                       setSelectedPI(pi);
                     }}
                   >
@@ -427,16 +430,6 @@ export default function PIList() {
                 {selectedPI?.id && (
                   <div className="flex items-center gap-4 flex-wrap">
                     {renderSinglePIPDF()}
-                    <label className="flex items-center gap-3 cursor-pointer select-none">
-                      <span className="text-sm font-medium text-gray-700">
-                        Print GST
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={printGst}
-                        onChange={() => setPrintGst((value) => !value)}
-                      />
-                    </label>
                   </div>
                 )}
               </div>

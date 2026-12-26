@@ -242,6 +242,9 @@ const SingleBillPDF: React.FC<Props> = ({ bill, documentType = "invoice" }) => {
                 { label: "From:", value: bill?.locationFrom },
                 { label: "To:", value: bill?.locationTo },
                 { label: "Dispatch By:", value: bill?.dispatchBy },
+                ...(!isDeliveryChallan
+                  ? [{ label: "Payment:", value: bill?.paymentStatus || "-" }]
+                  : []),
                 { label: "Eway Bill No:", value: bill?.ewayBillNo },
                 { label: "Date & Time:", value: bill?.ewayBillDateTime },
               ].map((item, idx, arr) => {

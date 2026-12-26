@@ -128,7 +128,7 @@ const PageOneSQ = ({
           <View style={styles.rightInfo}>
             <Text>
               <Text style={[styles?.bold, styles?.brandColor]}>
-                Quotation Number:
+                {bill?.isProformaInvoice ? "PI Number:" : "Quotation Number:"}
               </Text>{" "}
               {bill?.quoteNumber}
             </Text>
@@ -143,7 +143,7 @@ const PageOneSQ = ({
         <View style={styles.titleSection}>
           <Image src={expLogo} style={styles?.expLogo} />
           <Text style={[styles.quotationFor, styles?.brandColor]}>
-            QUOTATION FOR
+            {bill?.isProformaInvoice ? "PROFORMA INVOICE FOR" : "QUOTATION FOR"}
           </Text>
           <Text
             style={[

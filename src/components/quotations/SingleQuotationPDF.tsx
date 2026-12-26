@@ -10,11 +10,73 @@ import PageThreeSQ from "./PageThreeSQ";
 import PageFourSQ from "./PageFourSQ";
 import { getCompanyPdfWatermark } from "../../utils/commonUtils";
 import SinglePageQuotation from "./SinglePageQuotation";
+import { estimateQuotationRowHeight } from "./ProductTable";
 
 interface Props {
   data: any;
   calculateGst?: boolean;
 }
+
+type QuotationItem = Record<string, any>;
+
+const hasQuotationItemContent = (item: QuotationItem) =>
+  [item.description, item.qty, item.unit, item.rate, item.hsnCode].some(
+    (value) => String(value ?? "").trim() !== "",
+  );
+
+const isBillableQuotationItem = (item: QuotationItem) =>
+  Number(item.qty) > 0 && Number(item.rate) > 0 && Boolean(item.hsnCode);
+
+const paginateQuotationItemGroups = (items: QuotationItem[]) => {
+  const groups: QuotationItem[][] = [];
+
+  items.forEach((item) => {
+    if (isBillableQuotationItem(item) || groups.length === 0) {
+      groups.push([item]);
+    } else {
+      groups[groups.length - 1].push(item);
+    }
+  });
+
+  const getGroupHeight = (group: QuotationItem[]) =>
+    group.reduce((height, item) => height + estimateQuotationRowHeight(item), 0);
+  const maxPageItemHeight = 540;
+  const finalPageItemHeight = 310;
+  const pages: QuotationItem[][] = [];
+  let page: QuotationItem[] = [];
+  let pageHeight = 0;
+
+  groups.forEach((group) => {
+    const groupHeight = getGroupHeight(group);
+    if (page.length > 0 && pageHeight + groupHeight > maxPageItemHeight) {
+      pages.push(page);
+      page = [];
+      pageHeight = 0;
+    }
+    page.push(...group);
+    pageHeight += groupHeight;
+  });
+  if (page.length > 0) pages.push(page);
+
+  // Reserve space for totals, amount in words, and order conditions after the
+  // last item group. If needed, move a complete group to its own final page.
+  while (pages.length > 0) {
+    const finalPage = pages[pages.length - 1];
+    const finalHeight = getGroupHeight(finalPage);
+    if (finalHeight <= finalPageItemHeight) break;
+
+    let groupStart = finalPage.length - 1;
+    while (groupStart > 0 && !isBillableQuotationItem(finalPage[groupStart])) {
+      groupStart -= 1;
+    }
+    if (groupStart === 0) break;
+
+    const movedGroup = finalPage.splice(groupStart);
+    pages.push(movedGroup);
+  }
+
+  return pages;
+};
 
 const SingleQuotationPDF: React.FC<Props> = ({ data, calculateGst = true }) => {
   if (!data || Object.keys(data).length === 0) {
@@ -25,7 +87,23 @@ const SingleQuotationPDF: React.FC<Props> = ({ data, calculateGst = true }) => {
     );
   }
 
-  const { selectedCompany, selectedClient, billData } = data;
+  const { selectedCompany, selectedClient, billData: rawBillData } = data;
+  const billData = rawBillData
+    ? {
+        ...rawBillData,
+        // Flatten saved nested rows and discard empty placeholders before
+        // pagination so blank rows do not waste page space.
+        items: (Array.isArray(rawBillData.items)
+          ? rawBillData.items.flat(Infinity)
+          : []
+        ).filter(
+          (item: any) =>
+            item &&
+            typeof item === "object" &&
+            hasQuotationItemContent(item),
+        ),
+      }
+    : rawBillData;
 
   const brandColor =
     billData?.companyId === "24BFYPS0683D1Z1"
@@ -283,9 +361,25 @@ const SingleQuotationPDF: React.FC<Props> = ({ data, calculateGst = true }) => {
     );
   };
 
+  const quotationItemPages = paginateQuotationItemGroups(billData?.items || []);
+  console.log("quotationItemPages ----->>>>", quotationItemPages)
+  console.log("billData ----->>>>", billData)
+  const isProformaInvoice = Boolean(billData?.isProformaInvoice);
+  const isMultiPageQuotation =
+    !isProformaInvoice && (billData?.items?.length || 0) > 10;
+  const hasMultipleItemPages = quotationItemPages.length > 1;
+  const pageSubTotals = quotationItemPages.map((items) =>
+    items.reduce(
+      (total, item) =>
+        isBillableQuotationItem(item)
+          ? total + Number(item.qty) * Number(item.rate)
+          : total,
+      0,
+    ),
+  );
   return (
     <Document>
-      {billData?.items?.length > 10 ? (
+      {isMultiPageQuotation ? (
         <>
           <PageOneSQ
             styles={styles}
@@ -295,15 +389,55 @@ const SingleQuotationPDF: React.FC<Props> = ({ data, calculateGst = true }) => {
             renderCompanyWatermark={companyWatermarkNode}
             renderFooterImageSection={footerImageSectionNode}
           />
-          <PageTwoSQ
-            styles={styles}
-            bill={billData}
-            calculateGst={calculateGst}
-            selectedCompany={selectedCompany}
-            renderCompanyWatermark={companyWatermarkNode}
-            renderFooterImageSection={footerImageSectionNode}
-            renderQuotationNumberPageHeader={quotationNumberPageHeaderNode}
-          />
+          {quotationItemPages.map((items, index) => {
+            const isLastItemsPage = index === quotationItemPages.length - 1;
+            return (
+              <PageTwoSQ
+                key={`quotation-items-${index}`}
+                styles={styles}
+                bill={{ ...billData, items }}
+                calculateGst={calculateGst}
+                selectedCompany={selectedCompany}
+                renderCompanyWatermark={companyWatermarkNode}
+                renderFooterImageSection={footerImageSectionNode}
+                renderQuotationNumberPageHeader={quotationNumberPageHeaderNode}
+                showTotals={isLastItemsPage}
+                showConditions={isLastItemsPage}
+                showIntroduction={index === 0}
+                pageSubTotal={pageSubTotals
+                  .slice(0, index + 1)
+                  .reduce((total, amount) => total + amount, 0)}
+                pageSubTotalLabel={
+                  index === 0
+                    ? "Sub Total (This Page)"
+                    : "Sub Total (Cumulative)"
+                }
+                showPageSubTotal={hasMultipleItemPages && !isLastItemsPage}
+                continuedSubTotal={
+                  index > 0 && hasMultipleItemPages
+                    ? pageSubTotals
+                        .slice(0, index)
+                        .reduce((total, amount) => total + amount, 0)
+                    : undefined
+                }
+                startingSrNumber={
+                  billData.items
+                    .slice(
+                      0,
+                      quotationItemPages
+                        .slice(0, index)
+                        .reduce((count, pageItems) => count + pageItems.length, 0),
+                    )
+                    .filter(
+                      (item: any) =>
+                        Number(item.qty) > 0 &&
+                        Number(item.rate) > 0 &&
+                        Boolean(item.hsnCode),
+                    ).length + 1
+                }
+              />
+            );
+          })}
         </>
       ) : (
         <SinglePageQuotation
@@ -314,17 +448,22 @@ const SingleQuotationPDF: React.FC<Props> = ({ data, calculateGst = true }) => {
           calculateGst={calculateGst}
           renderCompanyWatermark={companyWatermarkNode}
           renderFooterImageSection={footerImageSectionNode}
+          showOrderConditions={!isProformaInvoice}
         />
       )}
 
-      <PageThreeSQ
-        bill={billData}
-        styles={styles}
-        renderCompanyWatermark={companyWatermarkNode}
-        renderQuotationNumberPageHeader={quotationNumberPageHeaderNode}
-        selectedCompany={selectedCompany}
-      />
-      {renderClientList()}
+      {!isProformaInvoice && (
+        <>
+          <PageThreeSQ
+            bill={billData}
+            styles={styles}
+            renderCompanyWatermark={companyWatermarkNode}
+            renderQuotationNumberPageHeader={quotationNumberPageHeaderNode}
+            selectedCompany={selectedCompany}
+          />
+          {renderClientList()}
+        </>
+      )}
     </Document>
   );
 };

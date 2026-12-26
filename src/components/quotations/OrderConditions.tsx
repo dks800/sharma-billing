@@ -1,31 +1,39 @@
 import { Text, View } from "@react-pdf/renderer";
 
+const getOrderConditions = (bill: any) => [
+  {
+    label: "Delivery:",
+    value: bill?.delivery || "As discussed",
+  },
+  {
+    label: "Payment:",
+    value:
+      bill?.paymentTerms ||
+      "60% Advance Payment with PO and 40% before dispatch",
+  },
+  { label: "Tax:", value: "Extra" },
+  { label: "Freight:", value: bill?.freight || "Extra and Ex-works Factory" },
+  {
+    label: "Validity:",
+    value:
+      bill?.validity ||
+      "Document is valid up to next 15 days from quotation date",
+  },
+  {
+    label: "Note:",
+    value: "Please refer T&C page",
+    backgroundColor: "yellow",
+  },
+];
+
+export const estimateOrderConditionsHeight = (bill: any) =>
+  getOrderConditions(bill).reduce((height, condition) => {
+    const lines = Math.max(1, Math.ceil(condition.value.length / 92));
+    return height + Math.max(18, lines * 10 + 8);
+  }, 0);
+
 const OrderConditions = ({ bill, styles }: any) => {
-  const orderConditions = [
-    {
-      label: "Delivery:",
-      value: bill?.delivery || "As discussed",
-    },
-    {
-      label: "Payment:",
-      value:
-        bill?.paymentTerms ||
-        "60% Advance Payment with PO and 40% before dispatch",
-    },
-    { label: "Tax:", value: "Extra" },
-    { label: "Freight:", value: bill?.freight || "Extra and Ex-works Factory" },
-    {
-      label: "Validity:",
-      value:
-        bill?.validity ||
-        "Document is valid up to next 15 days from quotation date",
-    },
-    {
-      label: "Note:",
-      value: "Please refer T&C page",
-      backgroundColor: "yellow",
-    },
-  ];
+  const orderConditions = getOrderConditions(bill);
   return (
     <View style={styles.table}>
       {orderConditions?.map((con: any, idx: number) => (

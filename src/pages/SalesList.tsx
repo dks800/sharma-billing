@@ -112,8 +112,6 @@ export default function SalesList() {
     return sortedSales.slice(start, start + rowsPerPage);
   }, [sales, currentPage, rowsPerPage]);
 
-  console.log("paginatedSales --->", paginatedSales);
-
   const totalPages = Math.ceil(sales.length / rowsPerPage);
 
   const getTaxType = () => {

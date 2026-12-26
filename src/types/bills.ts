@@ -7,6 +7,7 @@ export interface BillItem {
 }
 
 export interface Quotation {
+  isProformaInvoice?: boolean;
   title: string;
   companyName: string;
   companyId: string;

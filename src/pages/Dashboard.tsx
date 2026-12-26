@@ -9,6 +9,8 @@ import {
   LuReceiptText,
   LuFile,
   LuTruck,
+  LuClipboardList,
+  LuPackage,
 } from "react-icons/lu";
 import { Card, CardContent } from "../components/ui/card";
 import { motion } from "framer-motion";
@@ -58,6 +60,8 @@ const modules = [
     color: "yellow",
     navigate: ROUTES?.SELECTCOMPANYPI,
   },
+  { title: "Purchase Orders", icon: LuClipboardList, description: "Create and manage purchase orders", color: "purple", navigate: ROUTES.SELECTCOMPANYPO },
+  { title: "Product Master", icon: LuPackage, description: "Manage your product catalog", color: "blue", navigate: ROUTES.PRODUCTS },
   {
     title: "Delivery Challans",
     icon: LuTruck,

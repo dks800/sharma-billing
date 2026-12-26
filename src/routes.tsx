@@ -17,6 +17,9 @@ const PurchaseList = lazy(() => import("./pages/PurchaseList"));
 const QuotationList = lazy(() => import("./pages/QuotationList"));
 const LetterpadList = lazy(() => import("./pages/LetterPadList"));
 const PIList = lazy(() => import("./pages/PIList"));
+const PurchaseOrderList = lazy(() => import("./pages/PurchaseOrderList"));
+const AddPurchaseOrderForm = lazy(() => import("./components/purchaseOrders/AddPurchaseOrderForm"));
+const EditPurchaseOrderForm = lazy(() => import("./components/purchaseOrders/EditPurchaseOrderForm"));
 const EditPIForm = lazy(() => import("./components/proformas/EditPIForm"));
 const AddPIForm = lazy(() => import("./components/proformas/AddPIForm"));
 const ChallanList = lazy(() => import("./pages/ChallanList"));
@@ -90,6 +93,9 @@ export default function AppRoutes() {
             <Route path={ROUTES.EDITPI} element={<EditPIForm />} />
             <Route path={ROUTES.PI} element={<PIList />} />
             <Route path={ROUTES.ADDPI} element={<AddPIForm />} />
+            <Route path={ROUTES.PURCHASEORDERS} element={<PurchaseOrderList />} />
+            <Route path={ROUTES.ADDPO} element={<AddPurchaseOrderForm />} />
+            <Route path={ROUTES.EDITPO} element={<EditPurchaseOrderForm />} />
             <Route path={ROUTES.CHALLANS} element={<ChallanList />} />
             <Route path={ROUTES.ADDCHALLAN} element={<ChallanForm />} />
             <Route path={ROUTES.EDITCHALLAN} element={<ChallanForm />} />
@@ -97,6 +103,7 @@ export default function AppRoutes() {
               path={ROUTES.SELECTCOMPANYPI}
               element={<CompanySelectorPage redirectTo="pi" />}
             />
+            <Route path={ROUTES.SELECTCOMPANYPO} element={<CompanySelectorPage redirectTo="purchase-orders" />} />
             <Route
               path={ROUTES.SELECTCOMPANYCHALLANS}
               element={<CompanySelectorPage redirectTo="challans" />}

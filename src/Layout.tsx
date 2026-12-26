@@ -6,6 +6,7 @@ import { ROUTES } from "./constants";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import ErrorBoundary from "./components/common/ErrorBoundary";
+import AppFooter from "./components/common/AppFooter";
 
 import {
   FiMenu,
@@ -23,7 +24,7 @@ import {
 } from "react-icons/bs";
 import { AiFillHome } from "react-icons/ai";
 import { BiEnvelopeOpen } from "react-icons/bi";
-import { TbInvoice, TbTruckDelivery } from "react-icons/tb";
+import { TbInvoice, TbTruckDelivery, TbClipboardText } from "react-icons/tb";
 
 export default function Layout() {
   const [loading, setLoading] = useState(false);
@@ -97,6 +98,7 @@ export default function Layout() {
       path: ROUTES?.SELECTCOMPANYPI,
       page: ROUTES?.PI,
     },
+    { name: "Purchase Orders", icon: TbClipboardText, path: ROUTES.SELECTCOMPANYPO, page: ROUTES.PURCHASEORDERS },
     {
       name: "Letter Pad",
       icon: BiEnvelopeOpen,
@@ -119,6 +121,7 @@ export default function Layout() {
       [ROUTES.PURCHASE]: [ROUTES.ADDPURCHASE, ROUTES.EDITPURCHASE],
       [ROUTES.QUOTATIONS]: [ROUTES.ADDQUOTE, ROUTES.EDITQUOTE],
       [ROUTES.PI]: [ROUTES.ADDPI, ROUTES.EDITPI],
+      [ROUTES.PURCHASEORDERS]: [ROUTES.ADDPO, ROUTES.EDITPO],
       [ROUTES.CHALLANS]: [ROUTES.ADDCHALLAN, ROUTES.EDITCHALLAN],
       [ROUTES.LETTERPADS]: [ROUTES.ADDLETTERPAD, ROUTES.EDITLETTERPAD],
     };
@@ -233,6 +236,7 @@ export default function Layout() {
             <Outlet />
           </ErrorBoundary>
         </main>
+        <AppFooter />
       </div>
     </div>
   );

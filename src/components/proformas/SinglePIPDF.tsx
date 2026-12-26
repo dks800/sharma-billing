@@ -1,5 +1,4 @@
-import SinglePageQuotation from "../quotations/SinglePageQuotation";
-import { getCompanyPdfWatermark } from "../../utils/commonUtils";
+import SingleQuotationPDF from "../quotations/SingleQuotationPDF";
 
 interface Props {
   data: {
@@ -32,13 +31,10 @@ export default function SinglePIPDF({ data, calculateGst = true }: Props) {
     selectedClient,
   };
 
-  const watermark = getCompanyPdfWatermark(selectedCompany);
-
   return (
-    <SinglePageQuotation
+    <SingleQuotationPDF
       data={pdfData}
       calculateGst={calculateGst}
-      watermark={watermark}
     />
   );
 }

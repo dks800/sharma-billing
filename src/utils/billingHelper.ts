@@ -2,10 +2,7 @@ import {
   collection,
   query,
   where,
-  orderBy,
-  limit,
   getDocs,
-  QueryConstraint,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { COLLECTIONS } from "../constants";
@@ -21,24 +18,18 @@ export async function getNextBillNumber(
     `${COLLECTIONS.INVOICES}/${companyId}/${[collectionName]}`,
   );
 
-  const constraints: QueryConstraint[] = [
-    orderBy(identifier, "desc"),
-    limit(1),
-  ];
-
-  if (collectionName !== COLLECTIONS.QUOTATIONS) {
-    constraints.unshift(where("financialYear", "==", fy));
-  }
-
-  const q = query(ref, ...constraints);
+  const q =
+    collectionName !== COLLECTIONS.QUOTATIONS
+      ? query(ref, where("financialYear", "==", fy))
+      : ref;
 
   const snapshot = await getDocs(q);
-  if (!snapshot.empty) {
-    const billNumber = snapshot.docs[0].data()?.[identifier];
-    return !isNaN(Number(billNumber)) ? String(Number(billNumber) + 1) : "1";
-  }
+  const maxNumber = snapshot.docs.reduce((max, document) => {
+    const value = Number(document.data()?.[identifier]);
+    return Number.isFinite(value) && value > max ? value : max;
+  }, 0);
 
-  return "1";
+  return String(maxNumber + 1);
 }
 
 export async function getNextPINumber(companyId: string): Promise<string> {
@@ -59,6 +50,16 @@ export async function getNextPINumber(companyId: string): Promise<string> {
     }
   });
 
+  return String(maxNumber + 1);
+}
+
+export async function getNextPurchaseOrderNumber(companyId: string): Promise<string> {
+  const ref = collection(db, `${COLLECTIONS.INVOICES}/${companyId}/${COLLECTIONS.PURCHASEORDERS}`);
+  const snapshot = await getDocs(ref);
+  const maxNumber = snapshot.docs.reduce((max, document) => {
+    const value = Number(document.data()?.purchaseOrderNumber);
+    return Number.isFinite(value) && value > max ? value : max;
+  }, 0);
   return String(maxNumber + 1);
 }
 

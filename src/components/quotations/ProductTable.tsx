@@ -5,16 +5,76 @@ import {
   numberToWords,
 } from "../../utils/commonUtils";
 
+export const estimateQuotationRowHeight = (item: Record<string, any>) => {
+  const textLengths = [
+    String(item.description || "").length,
+    String(item.qty ? `${item.qty} ${item.unit || ""}` : "").length,
+    String(item.rate || "").length,
+  ];
+  const wrappedLines = Math.max(
+    1,
+    ...textLengths.map((length) => Math.ceil(length / 48)),
+  );
+  const isBillable =
+    Number(item.qty) > 0 && Number(item.rate) > 0 && Boolean(item.hsnCode);
+  return (isBillable ? 19 : 13) + (wrappedLines - 1) * 11;
+};
+
 const ProductTable = ({
   bill,
   calculateGst,
   styles,
+  showTotals = true,
+  startingSrNumber = 1,
+  pageSubTotal,
+  showPageSubTotal = false,
+  continuedSubTotal,
+  pageSubTotalLabel = "Sub Total (This Page)",
+  fillAvailable = false,
+  availableHeight = 0,
 }: {
   bill: any;
   calculateGst: any;
   styles: any;
+  showTotals?: boolean;
+  startingSrNumber?: number;
+  pageSubTotal?: number;
+  showPageSubTotal?: boolean;
+  continuedSubTotal?: number;
+  pageSubTotalLabel?: string;
+  fillAvailable?: boolean;
+  availableHeight?: number;
 }) => {
-  let srCounter = 1;
+  let srCounter = startingSrNumber;
+  const fillerRowCount = (() => {
+    if (!fillAvailable || availableHeight <= 0) return 0;
+
+    const itemHeight = (bill?.items || []).reduce(
+      (height: number, item: Record<string, any>) =>
+        height + estimateQuotationRowHeight(item),
+      0,
+    );
+    const aggregationRows = 3 + (bill?.roundUp ? 1 : 0);
+    const amountInWords = numberToWords(
+      Number(calculateGst ? bill?.totalAmount : bill?.totalBeforeTax),
+      bill?.currency,
+    );
+    const amountInWordsLines = Math.max(1, Math.ceil(amountInWords.length / 105));
+    const tableOverhead =
+      10 +
+      18 +
+      (continuedSubTotal !== undefined ? 18 : 0) +
+      (showPageSubTotal ? 18 : 0) +
+      (showTotals ? aggregationRows * 17 + amountInWordsLines * 17 : 0);
+    const remainingHeight = availableHeight - tableOverhead - itemHeight;
+
+    return Math.max(0, Math.floor(remainingHeight / 19));
+  })();
+  const fillerCellStyle = { padding: 0, fontSize: 1, lineHeight: 0.1 };
+  const tableStyle = fillAvailable
+    ? { height: Math.max(0, availableHeight - 10) }
+    : {};
+
   const getTotals = () => {
     const getTaxType = () => {
       if (bill?.taxType === "NA") return "Exempted/Non-GST";
@@ -106,7 +166,7 @@ const ProductTable = ({
     );
   };
   return (
-    <View style={styles.table}>
+    <View style={[styles.table, tableStyle]}>
       <View
         style={[
           styles.tableRow,
@@ -134,6 +194,37 @@ const ProductTable = ({
           )}
         </Text>
       </View>
+      {continuedSubTotal !== undefined ? (
+        <View
+          style={[
+            styles.tableRow,
+            { fontSize: 9, lineHeight: 1.0, backgroundColor: "#f7f7f7" },
+          ]}
+        >
+          <Text
+            style={[
+              styles?.brandColor,
+              {
+                width: "85%",
+                textAlign: "right",
+                fontWeight: "bold",
+                padding: 4,
+                borderRightWidth: 0.6,
+              },
+            ]}
+          >
+            Continued Sub Total
+          </Text>
+          <Text
+            style={[
+              styles.colAmount,
+              { fontWeight: "bold", padding: 4, textAlign: "right" },
+            ]}
+          >
+            {formatCurrency(continuedSubTotal)}
+          </Text>
+        </View>
+      ) : null}
       {bill?.items?.map((item: any, index: number) => {
         const isAmountValid = Number(item.qty) > 0 && Number(item.rate) > 0;
         const isValid = isAmountValid && item?.hsnCode;
@@ -143,6 +234,7 @@ const ProductTable = ({
         return (
           <View
             key={index}
+            wrap={false}
             style={[
               styles.tableRow,
               index !== bill?.items?.length - 1 ? { borderBottomWidth: 0 } : {},
@@ -196,7 +288,92 @@ const ProductTable = ({
           </View>
         );
       })}
-      {getTotals()}
+      {fillerRowCount > 0 ? (
+        Array.from({ length: fillerRowCount }, (_, index) => (
+          <View
+            key={`filler-row-${index}`}
+            style={[styles.tableRow, { flexGrow: 1, borderBottomWidth: 0 }]}
+          >
+            <Text
+              style={[
+                styles.tableCell,
+                styles.colSr,
+                fillerCellStyle,
+              ]}
+            >
+              {"\u00A0"}
+            </Text>
+            <Text
+              style={[
+                styles.tableCell,
+                styles.colDesc,
+                fillerCellStyle,
+              ]}
+            >
+              {"\u00A0"}
+            </Text>
+            <Text
+              style={[
+                styles.tableCell,
+                styles.colQty,
+                fillerCellStyle,
+              ]}
+            >
+              {"\u00A0"}
+            </Text>
+            <Text
+              style={[
+                styles.tableCell,
+                styles.colRate,
+                fillerCellStyle,
+              ]}
+            >
+              {"\u00A0"}
+            </Text>
+            <Text
+              style={[
+                styles.tableCell,
+                styles.colAmount,
+                fillerCellStyle,
+              ]}
+            >
+              {"\u00A0"}
+            </Text>
+          </View>
+        ))
+      ) : null}
+      {showPageSubTotal ? (
+        <View
+          style={[
+            styles.tableRow,
+            { fontSize: 9, lineHeight: 1.0, backgroundColor: "#f7f7f7" },
+          ]}
+        >
+          <Text
+            style={[
+              styles?.brandColor,
+              {
+                width: "85%",
+                textAlign: "right",
+                fontWeight: "bold",
+                padding: 4,
+                borderRightWidth: 0.6,
+              },
+            ]}
+          >
+            {pageSubTotalLabel}
+          </Text>
+          <Text
+            style={[
+              styles.colAmount,
+              { fontWeight: "bold", padding: 4, textAlign: "right" },
+            ]}
+          >
+            {formatCurrency(pageSubTotal || 0)}
+          </Text>
+        </View>
+      ) : null}
+      {showTotals ? getTotals() : null}
     </View>
   );
 };
