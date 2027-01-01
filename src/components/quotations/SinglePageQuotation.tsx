@@ -242,7 +242,7 @@ const SinglePageQuotation = ({
 
         {/* FOOTER */}
         <View style={styles.page1Footer}>
-          <View style={styles.parentFirm}>
+          {/* <View style={styles.parentFirm}>
             <Text style={styles?.brandColor}>
               {selectedCompany?.manufacturerDetails || ""}
             </Text>
@@ -250,7 +250,7 @@ const SinglePageQuotation = ({
             <Text style={{ fontSize: 8 }}>
               {selectedCompany?.otherFirms || ""}
             </Text>
-          </View>
+          </View> */}
           {renderFooterImageSection}
         </View>
       </View>

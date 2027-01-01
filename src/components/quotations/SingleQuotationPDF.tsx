@@ -10,7 +10,11 @@ import PageThreeSQ from "./PageThreeSQ";
 import PageFourSQ from "./PageFourSQ";
 import { getCompanyPdfWatermark } from "../../utils/commonUtils";
 import SinglePageQuotation from "./SinglePageQuotation";
-import { estimateQuotationRowHeight } from "./ProductTable";
+import {
+  estimateQuotationItemCapacity,
+  estimateQuotationRowHeight,
+} from "./ProductTable";
+import { estimateOrderConditionsHeight } from "./OrderConditions";
 
 interface Props {
   data: any;
@@ -27,7 +31,14 @@ const hasQuotationItemContent = (item: QuotationItem) =>
 const isBillableQuotationItem = (item: QuotationItem) =>
   Number(item.qty) > 0 && Number(item.rate) > 0 && Boolean(item.hsnCode);
 
-const paginateQuotationItemGroups = (items: QuotationItem[]) => {
+const PAGE_BOX_CONTENT_HEIGHT = 841.89 - 2 * 25 - 2 * 20;
+const QUOTATION_PAGE_FOOTER_HEIGHT = 25 + 2 + 12;
+
+const paginateQuotationItemGroups = (
+  items: QuotationItem[],
+  bill: Record<string, any>,
+  calculateGst: boolean,
+) => {
   const groups: QuotationItem[][] = [];
 
   items.forEach((item) => {
@@ -40,8 +51,51 @@ const paginateQuotationItemGroups = (items: QuotationItem[]) => {
 
   const getGroupHeight = (group: QuotationItem[]) =>
     group.reduce((height, item) => height + estimateQuotationRowHeight(item), 0);
-  const maxPageItemHeight = 540;
-  const finalPageItemHeight = 310;
+  const orderConditionsHeight = estimateOrderConditionsHeight(bill);
+  const getItemCapacity = ({
+    showIntroduction,
+    showTotals,
+    showConditions,
+    continuedSubTotal,
+    showPageSubTotal,
+  }: {
+    showIntroduction: boolean;
+    showTotals: boolean;
+    showConditions: boolean;
+    continuedSubTotal: boolean;
+    showPageSubTotal: boolean;
+  }) => {
+    const availableTableHeight =
+      PAGE_BOX_CONTENT_HEIGHT -
+      (showIntroduction ? 31 : 0) -
+      (showConditions ? orderConditionsHeight : 0) -
+      QUOTATION_PAGE_FOOTER_HEIGHT;
+    return estimateQuotationItemCapacity(availableTableHeight, {
+      bill,
+      calculateGst,
+      showTotals,
+      continuedSubTotal,
+      showPageSubTotal,
+    });
+  };
+  const firstPageItemHeight = getItemCapacity({
+    showIntroduction: true,
+    showTotals: false,
+    showConditions: false,
+    continuedSubTotal: false,
+    showPageSubTotal: true,
+  });
+  const followingPageItemHeight = getItemCapacity({
+    showIntroduction: false,
+    showTotals: false,
+    showConditions: false,
+    continuedSubTotal: true,
+    showPageSubTotal: true,
+  });
+  const maxPageItemHeight = Math.min(
+    firstPageItemHeight,
+    followingPageItemHeight,
+  );
   const pages: QuotationItem[][] = [];
   let page: QuotationItem[] = [];
   let pageHeight = 0;
@@ -63,6 +117,13 @@ const paginateQuotationItemGroups = (items: QuotationItem[]) => {
   while (pages.length > 0) {
     const finalPage = pages[pages.length - 1];
     const finalHeight = getGroupHeight(finalPage);
+    const finalPageItemHeight = getItemCapacity({
+      showIntroduction: pages.length === 1,
+      showTotals: true,
+      showConditions: true,
+      continuedSubTotal: pages.length > 1,
+      showPageSubTotal: false,
+    });
     if (finalHeight <= finalPageItemHeight) break;
 
     let groupStart = finalPage.length - 1;
@@ -361,9 +422,11 @@ const SingleQuotationPDF: React.FC<Props> = ({ data, calculateGst = true }) => {
     );
   };
 
-  const quotationItemPages = paginateQuotationItemGroups(billData?.items || []);
-  console.log("quotationItemPages ----->>>>", quotationItemPages)
-  console.log("billData ----->>>>", billData)
+  const quotationItemPages = paginateQuotationItemGroups(
+    billData?.items || [],
+    billData,
+    calculateGst,
+  );
   const isProformaInvoice = Boolean(billData?.isProformaInvoice);
   const isMultiPageQuotation =
     !isProformaInvoice && (billData?.items?.length || 0) > 10;

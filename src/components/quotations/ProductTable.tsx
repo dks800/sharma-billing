@@ -17,8 +17,42 @@ export const estimateQuotationRowHeight = (item: Record<string, any>) => {
   );
   const isBillable =
     Number(item.qty) > 0 && Number(item.rate) > 0 && Boolean(item.hsnCode);
-  return (isBillable ? 19 : 13) + (wrappedLines - 1) * 11;
+  return (isBillable ? 21 : 18) + (wrappedLines - 1) * 12;
 };
+
+export const estimateQuotationTableOverhead = ({
+  bill,
+  calculateGst,
+  showTotals,
+  continuedSubTotal,
+  showPageSubTotal,
+}: {
+  bill: Record<string, any>;
+  calculateGst: boolean;
+  showTotals: boolean;
+  continuedSubTotal: boolean;
+  showPageSubTotal: boolean;
+}) => {
+  const aggregationRows = 3 + (bill?.roundUp ? 1 : 0);
+  const amountInWords = numberToWords(
+    Number(calculateGst ? bill?.totalAmount : bill?.totalBeforeTax),
+    bill?.currency,
+  );
+  const amountInWordsLines = Math.max(1, Math.ceil(amountInWords.length / 105));
+
+  return (
+    10 +
+    18 +
+    (continuedSubTotal ? 18 : 0) +
+    (showPageSubTotal ? 18 : 0) +
+    (showTotals ? aggregationRows * 17 + amountInWordsLines * 17 : 0)
+  );
+};
+
+export const estimateQuotationItemCapacity = (
+  availableHeight: number,
+  options: Parameters<typeof estimateQuotationTableOverhead>[0],
+) => Math.max(0, availableHeight - estimateQuotationTableOverhead(options));
 
 const ProductTable = ({
   bill,
@@ -54,25 +88,23 @@ const ProductTable = ({
         height + estimateQuotationRowHeight(item),
       0,
     );
-    const aggregationRows = 3 + (bill?.roundUp ? 1 : 0);
-    const amountInWords = numberToWords(
-      Number(calculateGst ? bill?.totalAmount : bill?.totalBeforeTax),
-      bill?.currency,
-    );
-    const amountInWordsLines = Math.max(1, Math.ceil(amountInWords.length / 105));
-    const tableOverhead =
-      10 +
-      18 +
-      (continuedSubTotal !== undefined ? 18 : 0) +
-      (showPageSubTotal ? 18 : 0) +
-      (showTotals ? aggregationRows * 17 + amountInWordsLines * 17 : 0);
-    const remainingHeight = availableHeight - tableOverhead - itemHeight;
+    const remainingHeight =
+      estimateQuotationItemCapacity(availableHeight, {
+        bill,
+        calculateGst,
+        showTotals,
+        continuedSubTotal: continuedSubTotal !== undefined,
+        showPageSubTotal,
+      }) - itemHeight;
 
     return Math.max(0, Math.floor(remainingHeight / 19));
   })();
   const fillerCellStyle = { padding: 0, fontSize: 1, lineHeight: 0.1 };
-  const tableStyle = fillAvailable
-    ? { height: Math.max(0, availableHeight - 10) }
+  const tableStyle = fillAvailable && fillerRowCount > 0
+    ? {
+        flexGrow: 1,
+        flexShrink: 0,
+      }
     : {};
 
   const getTotals = () => {
@@ -292,7 +324,10 @@ const ProductTable = ({
         Array.from({ length: fillerRowCount }, (_, index) => (
           <View
             key={`filler-row-${index}`}
-            style={[styles.tableRow, { flexGrow: 1, borderBottomWidth: 0 }]}
+            style={[
+              styles.tableRow,
+              { flexGrow: 1, flexShrink: 0, borderBottomWidth: 0 },
+            ]}
           >
             <Text
               style={[
